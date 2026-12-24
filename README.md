@@ -1,3 +1,5 @@
+> ⚠️ **Beta:** aún no está probado con proveedores ni agentes reales y no ha tenido auditoría externa. Mantén un límite de gasto en tu proveedor.
+
 # Metoken
 
 Contador de tokens en vivo para agentes de IA. Corre en tu equipo, sin dependencias y sin guardar prompts ni código.
