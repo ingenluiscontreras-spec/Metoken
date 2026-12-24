@@ -1,0 +1,6 @@
+{
+  "openai": { "url": "https://api.openai.com" },
+  "anthropic": { "url": "https://api.anthropic.com" },
+  "openrouter": { "url": "https://openrouter.ai/api" },
+  "ollama": { "url": "http://127.0.0.1:11434", "free": true }
+}

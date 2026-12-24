@@ -1,0 +1,11 @@
+{
+  "name": "metoken",
+  "version": "0.5.0",
+  "description": "Contador de tokens en vivo, local, para agentes y CLIs de IA",
+  "type": "module",
+  "bin": { "metoken": "src/server.js" },
+  "files": ["src", "public", "integrations", "examples"],
+  "scripts": { "start": "node src/server.js", "test": "node --test" },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}

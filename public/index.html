@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Metoken</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef2f3;--ink:#10242b;--soft:#54707a;--line:#c3d2d6;--flow:#0a7c86}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1d23;--ink:#e3eef0;--soft:#8fabb3;--line:#24414a;--flow:#4cc9d1}}
+body{margin:0 auto;max-width:56rem;padding:1.5rem;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1{font-size:1rem;margin:0}#total{font-size:clamp(3rem,12vw,7rem);font-weight:200;line-height:1.1}
+#alert{color:#c2410c;font-weight:600}select{font:inherit}p{color:var(--soft);margin:0}a{color:var(--flow)}
+#flow{display:flex;align-items:flex-end;gap:2px;height:6rem;margin:1.5rem 0;border-bottom:1px solid var(--line)}
+#flow i{flex:1;background:var(--flow)}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;margin:1rem 0}
+th,td{text-align:right;padding:.4rem;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+</style>
+<h1>Metoken</h1>
+<label>Periodo <select id="period"><option value="1">Hoy</option><option value="7">7 días</option><option value="30">30 días</option><option value="0">Todo</option></select></label>
+<p id="alert" role="alert"></p>
+<div id="funds"></div>
+<div id="total">0</div>
+<p id="sum">Esperando datos. Conecta tu agente siguiendo el README.</p>
+<div id="flow" role="img" aria-label="Tokens por minuto, última media hora"></div>
+<div class="wrap"><table><thead><tr><th>Herramienta y modelo<th>Entrada<th>Salida<th>Caché leída<th>USD</tr></thead><tbody id="rows"></tbody></table></div>
+<ul id="tips"></ul>
+<a href="/report.csv" download>Descargar CSV (todo)</a> <a href="/report.md" download="reporte.md">Descargar análisis (todo)</a>
+<script type="module">
+import {analyze} from '/core.js';
+let events=[];
+const since=days=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-days+1);return days?+d:0};
+const $=id=>document.getElementById(id), f=n=>n.toLocaleString('es-CO');
+const tokens=e=>e.input+e.output+e.cacheRead+e.cacheWrite;
+function draw(){
+  const from=since(+$('period').value), shown=events.filter(e=>Date.parse(e.ts)>=from);
+  const a=analyze(shown), groups={}, mins=Array(30).fill(0), now=Date.now();
+  for(const e of shown){
+    const g=groups[e.tool+', '+e.model]??={input:0,output:0,cacheRead:0,cost:0};
+    for(const k in g)g[k]+=e[k];
+    const ago=Math.floor((now-Date.parse(e.ts))/60000);
+    if(ago>=0&&ago<30)mins[29-ago]+=tokens(e);
+  }
+  $('total').textContent=f(a.tokens);
+  $('sum').textContent=events.length?`tokens en ${a.requests} llamadas. Costo estimado US$ ${a.cost.toFixed(4)}. Desde caché: ${Math.round(a.cacheRate*100)} % de la entrada.`:'Esperando datos. Conecta tu agente siguiendo el README.';
+  $('tips').replaceChildren(...a.tips.map(t=>Object.assign(document.createElement('li'),{textContent:t})));
+  const max=Math.max(...mins,1);
+  $('flow').replaceChildren(...mins.map(v=>{const i=document.createElement('i');i.style.height=v*100/max+'%';i.title=f(v)+' tokens';return i}));
+  $('rows').replaceChildren(...Object.entries(groups).map(([name,g])=>{
+    const tr=document.createElement('tr');
+    for(const v of [name,f(g.input),f(g.output),f(g.cacheRead),g.cost.toFixed(4)])tr.insertCell().textContent=v;
+    return tr}));
+}
+const s=new EventSource('/stream');
+s.addEventListener('history',m=>{events=JSON.parse(m.data);draw()});
+s.onmessage=m=>{events.push(JSON.parse(m.data));draw()};
+$('period').onchange=draw;
+async function limits(){
+  const r=await (await fetch('/v1/check?session='+encodeURIComponent(events.at(-1)?.session??''))).json();
+  $('alert').textContent=r.alerts.map(a=>a.message+(a.block?' (bloqueando)':'')).join('. ');
+  $('funds').replaceChildren(...(r.status??[]).map(s=>{
+    const l=document.createElement('p'), n=v=>s.metric==='cost'?'US$ '+v.toFixed(2):f(v)+' tokens';
+    l.append(`${s.name}: quedan ${n(Math.max(0,s.max-s.used))} de ${n(s.max)} `,Object.assign(document.createElement('progress'),{max:s.max,value:s.used}));
+    return l}));
+}
+setInterval(limits,5000);limits();
+setInterval(draw,15000);draw();
+</script></html>

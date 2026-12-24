@@ -1,0 +1,5 @@
+{ "rules": [
+  { "name": "Saldo total", "period": "total", "metric": "cost", "max": 20, "warnAt": [0.5, 0.8], "block": true },
+  { "name": "Gasto diario", "period": "day", "metric": "cost", "max": 3, "block": true },
+  { "name": "Volumen diario", "period": "day", "metric": "tokens", "max": 2000000, "block": false }
+] }
